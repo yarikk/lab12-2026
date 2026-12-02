@@ -1,105 +1,90 @@
-# Імпорт необхідних бібліотек
 import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
 from ucimlrepo import fetch_ucirepo
 
-# --- Етап 1: Завантаження даних ---
-# Замініть 'ID_ДАТАСЕТУ' на ID обраного вами набору даних з UCI Machine Learning Repository.
-# Посилання на репозиторій: https://archive.ics.uci.edu/ml/index.php
-dataset = fetch_ucirepo(id=0) # Замініть 0 на ваш ID
+# Встановлюю гарний візуальний стиль для графіків
+sns.set_theme(style="whitegrid")
 
-# Отримання даних та цільової змінної
-X = dataset.data.features
-y = dataset.data.targets
+# Завантаження даних
+print("Завантаження датасету Wine Quality (ID: 186)...")
+wine_quality = fetch_ucirepo(id=186)
 
-# Створення єдиного DataFrame (якщо потрібно)
-# Можливо, вам доведеться налаштувати цей крок залежно від структури вашого датасету
-if y is not None:
-    df = pd.concat([X, y], axis=1)
-else:
-    df = X
+# Отримую повну таблицю
+df = wine_quality.data.original
 
-print("Назви стовпців:")
-print(df.columns)
+# Аналіз даних
+print("\n--- Назви всіх 13 стовпців ---")
+print(df.columns.tolist())
 
-# --- Етап 2: Ознайомлення з даними ---
+print("\n--- Метадані ---")
+print(wine_quality.metadata['abstract'])
 
-# Виведення метаданих
-print("\nМетадані:")
-print(dataset.metadata)
+print("\n--- Інформація про змінні ---")
+print(wine_quality.variables[['name', 'role', 'type', 'missing_values']])
 
-# Виведення інформації про змінні
-print("\nІнформація про змінні:")
-print(dataset.variables)
-
-# Виведення перших 5 рядків датасету
-print("\nПерші 5 рядків:")
+print("\n--- Перші 5 рядків таблиці ---")
 print(df.head())
 
-# Виведення основних статистичних характеристик
-print("\nОписова статистика:")
+print("\n--- Основна статистика ---")
 print(df.describe())
 
+# Побудова та збереження графіків
+print("\nПочинаємо побудову графіків...")
 
-# --- Етап 3: Побудова графіків ---
-
-# Важливо: Замініть 'column_name', 'x_column', 'y_column' тощо на реальні назви стовпців з вашого датасету.
-
-# 1. Гістограма
-# Дозволяє побачити розподіл значень однієї числової змінної.
+# Гістограма (Histogram) - показує розподіл вмісту алкоголю
 plt.figure(figsize=(10, 6))
-sns.histplot(df['column_name'], bins=30, kde=True)
-plt.title('Назва гістограми')
-plt.xlabel('Назва осі X')
-plt.ylabel('Частота')
-plt.savefig('histogram.png')
-# plt.show() # Розкоментуйте, якщо хочете побачити графік одразу
+sns.histplot(data=df, x='alcohol', hue='color', bins=30, kde=True, palette='Set1')
+plt.title('Розподіл вмісту алкоголю у червоному та білому вині', fontsize=14)
+plt.xlabel('Вміст алкоголю (% об.)', fontsize=12)
+plt.ylabel('Кількість зразків', fontsize=12)
+plt.tight_layout()
+plt.savefig('histogram_alcohol.png', dpi=300)
+plt.close()
 
-# 2. Діаграма розсіювання (Scatter plot)
-# Показує залежність між двома числовими змінними.
+# Діаграма розсіювання (Scatter plot) - залежність щільності від цукру
 plt.figure(figsize=(10, 6))
-sns.scatterplot(data=df, x='x_column', y='y_column', hue='category_column') # hue - для розфарбовування за категоріями
-plt.title('Назва діаграми розсіювання')
-plt.xlabel('Назва осі X')
-plt.ylabel('Назва осі Y')
-plt.legend(title='Категорії')
-plt.savefig('scatterplot.png')
-# plt.show()
+sns.scatterplot(data=df, x='residual_sugar', y='density', hue='color', alpha=0.6, palette='Set1')
+plt.xlim(0, 25) # Обмежую вісь X для кращої видимості основної маси даних
+plt.ylim(0.985, 1.005)
+plt.title('Залежність щільності вина від вмісту залишкового цукру', fontsize=14)
+plt.xlabel('Залишковий цукор (г/дм³)', fontsize=12)
+plt.ylabel('Щільність (г/см³)', fontsize=12)
+plt.legend(title='Тип вина')
+plt.tight_layout()
+plt.savefig('scatterplot_sugar_density.png', dpi=300)
+plt.close()
 
-# 3. Стовпчикова діаграма (Bar plot)
-# Порівнює середнє значення числової змінної для різних категорій.
+# Стовпчикова діаграма (Bar plot) - середній алкоголь для кожної оцінки якості
 plt.figure(figsize=(10, 6))
-sns.barplot(data=df, x='category_column', y='value_column')
-plt.title('Назва стовпчикової діаграми')
-plt.xlabel('Категорії')
-plt.ylabel('Середнє значення')
-plt.xticks(rotation=45) # Поворот підписів на осі X для кращої читабельності
-plt.savefig('barplot.png')
-# plt.show()
+sns.barplot(data=df, x='quality', y='alcohol', hue='color', palette='viridis')
+plt.title('Середній вміст алкоголю залежно від оцінки якості вина', fontsize=14)
+plt.xlabel('Оцінка якості (бали від 0 до 10)', fontsize=12)
+plt.ylabel('Середній вміст алкоголю (% об.)', fontsize=12)
+plt.ylim(8, 13)
+plt.legend(title='Тип вина')
+plt.tight_layout()
+plt.savefig('barplot_quality_alcohol.png', dpi=300)
+plt.close()
 
-# 4. Ящик з вусами (Box plot)
-# Показує розподіл даних, медіану, квартилі та викиди.
+# Ящик з вусами (Box plot) - розподіл леткої кислотності та викиди
 plt.figure(figsize=(10, 6))
-sns.boxplot(data=df, x='category_column', y='value_column')
-plt.title('Назва "Ящика з вусами"')
-plt.xlabel('Категорії')
-plt.ylabel('Значення')
-plt.savefig('boxplot.png')
-# plt.show()
+sns.boxplot(data=df, x='quality', y='volatile_acidity', hue='quality', palette='Set2', legend=False)
+plt.title('Розподіл леткої кислотності за оцінками якості', fontsize=14)
+plt.xlabel('Оцінка якості (бали від 0 до 10)', fontsize=12)
+plt.ylabel('Летка кислотність (г/дм³)', fontsize=12)
+plt.tight_layout()
+plt.savefig('boxplot_volatile_acidity.png', dpi=300)
+plt.close()
 
-# 5. Теплова карта кореляцій (Heatmap)
-# Візуалізує матрицю кореляцій між числовими змінними.
-plt.figure(figsize=(12, 8))
-# Обчислюємо кореляційну матрицю тільки для числових стовпців
+# Теплова карта кореляцій (Heatmap) - зв'язки між усіма числовими змінними
+plt.figure(figsize=(12, 9))
 numeric_df = df.select_dtypes(include=['number'])
 correlation_matrix = numeric_df.corr()
-sns.heatmap(correlation_matrix, annot=True, cmap='coolwarm', fmt='.2f')
-plt.title('Теплова карта кореляцій')
-plt.savefig('heatmap.png')
-# plt.show()
+sns.heatmap(correlation_matrix, annot=True, cmap='coolwarm', fmt='.2f', linewidths=0.5)
+plt.title('Матриця кореляцій фізико-хімічних показників вина', fontsize=14)
+plt.tight_layout()
+plt.savefig('heatmap_correlations.png', dpi=300)
+plt.close()
 
-print("\nГрафіки збережено у файли .png")
-
-# --- Етап 4: Заповнення звіту ---
-# Не забудьте додати збережені графіки та ваші висновки у файл REPORT.md!
+print("Готовo. Усі 5 графіків збережено у кореневу папку репозиторію.")
